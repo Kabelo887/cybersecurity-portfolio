@@ -10,7 +10,7 @@ During the analysis of a suspected Netflix phishing email, I identified several 
 
 The sender's email address was:
 
-JGQ47wazXe1xYVBrkeDg-JOg7ODDQwWdR@JOg7ODDQwWdR-yVkCaBkTNp.gogolecloud.com
+JGQ47wazXe1xYVBrkeDg-JOg7ODDQwWdR@JOg7ODDQwWdR-yVkCaBkTNp[.]gogolecloud[.]com
 
 Key Findings:
 
@@ -46,11 +46,11 @@ During my investigation of a suspected Netflix phishing email, I extracted a sus
 
 The extracted URL was:
 
-https://t.co/yuxfZm8KPg?amp=1
+hxxps[://]t[.]co/yuxfZm8KPg?amp=1
 
 I submitted the URL to VirusTotal for further analysis. The results revealed that the URL redirected to another shortened URL:
 
-https://bit.ly/2TiRpyj
+hxxps[://]bit[.]ly/2TiRpyj
 
 Further investigation showed that both URLs were flagged as phishing by VirusTotal security vendors.
 
