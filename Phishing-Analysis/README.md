@@ -83,3 +83,72 @@ Screenshot 3: VirusTotal analysis of the second URL
 
 
 
+# Phishing Analysis02-Malicious Attachment 
+
+Finding: Malicious URL Embedded in Suspicious PDF Attachment
+Observation
+During my investigation of a suspected Netflix phishing email, I identified a suspicious PDF attachment named Payment-updateid.pdf.
+
+I submitted the attachment to ANY.RUN for dynamic analysis in an isolated Windows 7 environment to observe its behavior and identify potential security threats.
+
+The PDF impersonated an official Netflix billing notification, claiming that the recipient's payment information needed to be updated.
+
+Dynamic Analysis: ANY.RUN
+During the analysis, I identified the following suspicious behavior:
+
+Brand Impersonation: The PDF displayed Netflix branding and instructed the recipient to update their payment details.
+Suspicious URL: ANY.RUN revealed a URL associated with the PDF's activity: hxxps://lihi1[.]com/JqdmJ.
+Network Activity: The sandbox recorded communication with lihi1.com, resolving to 35.244.149.249.
+Process Activity: The analysis showed iexplore.exe running with the suspicious URL as a command-line argument.
+Sandbox Verdict: ANY.RUN classified the activity as suspicious.
+These findings suggest that the PDF was being used as a phishing lure to direct recipients toward an external website.
+
+Threat Intelligence Analysis: VirusTotal
+To further investigate the attachment, I analyzed its file hash using VirusTotal.
+
+File Details:
+
+Filename: Payment-updateid.pdf
+File Type: PDF
+File Size: 188.67 KB
+SHA-256:cc6f1a04b10bcb168aeec8d870b97bd7c20fc161e8310b5bce1af8ed420e2c24
+
+
+VirusTotal Findings:
+
+Detection Ratio: 19 out of 63 security vendors flagged the file as malicious.
+Threat Categories: Phishing and Trojan.
+Threat Label: trojan.abphisher/ifks
+Code Insights: VirusTotal identified the document as a phishing lure designed to potentially harvest credentials or payment information through brand impersonation.
+
+The analysis also indicated that the PDF contained embedded URLs rather than confirmed malicious JavaScript or exploit code.
+
+Assessment
+
+The combined findings from ANY.RUN and VirusTotal strongly suggest that the PDF attachment was designed to support a Netflix-themed phishing campaign.
+
+The document used social engineering techniques, including brand impersonation and payment-related urgency, to encourage recipients to interact with suspicious links.
+
+The observed network activity and VirusTotal detections further support the assessment that the attachment presents a phishing risk.
+
+Although the PDF was flagged as malicious, the available evidence does not establish that it executed malware or successfully stole information.
+
+Evidence
+
+Screenshot 1: ANY.RUN identifying the suspicious URL and network activity
+
+<img width="1917" height="877" alt="Task8-Malicious-URL" src="https://github.com/user-attachments/assets/1f4f389a-e76a-437a-9404-8e446c845ba1" />
+
+
+Screenshot 2: ANY.RUN dynamic analysis and process activity
+
+<img width="1917" height="882" alt="Screenshot 2026-12-29 235112" src="https://github.com/user-attachments/assets/c6e388ac-948f-4e28-86ed-ba6eefa00a4b" />
+
+
+Screenshot 3: VirusTotal detection results showing 19/63 security vendors flagging the PDF
+
+<img width="1917" height="863" alt="Screenshot 2026-12-29 235327" src="https://github.com/user-attachments/assets/0e189ac3-c1bc-4cbb-823d-87cd3a105abb" />
+
+
+
+
