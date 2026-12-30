@@ -212,3 +212,168 @@ Screenshot 1: Nginx Access Logs Showing Command Injection Attempts
 
 <img width="1917" height="607" alt="Screenshot 2026-12-30 131545" src="https://github.com/user-attachments/assets/f9718bfd-c82a-4adb-8be1-a873a7c8a3c7" />
 
+
+
+Audit logs investigation
+
+Investigation Overview
+
+Following the discovery of suspicious command injection attempts in the Nginx access logs, I investigated Linux process execution activity using ausearch and the audit logs located at /var/log/audit/audit.log.
+
+The objective was to determine whether the suspicious commands observed in the HTTP requests were successfully executed on the web server.
+
+By examining process IDs, parent process IDs, and command-line arguments, I identified evidence confirming successful operating system command execution through the vulnerable web application.
+
+1. Confirming Successful Command Execution
+
+I searched the Linux audit logs for execution of the whoami command.
+
+Command used:
+
+ausearch -i -x whoami
+
+The results revealed:
+
+type=PROCTITLE
+proctitle=whoami
+ 
+type=SYSCALL
+syscall=execve
+success=yes
+exit=0
+pid=1020
+ppid=1018
+exe=/usr/bin/whoami
+
+Key findings:
+
+Executed Command: whoami
+Process ID: 1020
+Parent Process ID: 1018
+Execution Status: Successful
+User: ubuntu
+Working Directory: /opt/trypingme
+
+This confirmed that the whoami command was successfully executed on the Linux system.
+
+2. Identifying the Parent Process
+
+To investigate how the command was executed, I searched for its parent process.
+
+Command used:
+
+ausearch -i --pid 1018
+
+The results revealed:
+
+proctitle=/bin/sh -c ping -c 2 ;whoami
+
+Additional details showed:
+
+pid=1018
+ppid=577
+exe=/usr/bin/dash
+success=yes
+
+Analysis:
+
+The command was executed through /bin/sh, which processed the injected shell command:
+
+ping -c 2 ;whoami
+
+The semicolon (;) acted as a command separator, allowing whoami to execute independently of the intended ping operation.
+
+This provides strong evidence that the application passed user-controlled input to a system shell without sufficient sanitization.
+
+3. Tracing Execution Back to the Web Application
+
+I continued investigating the parent process using:
+
+ausearch -i --pid 577
+
+The audit logs revealed:
+
+proctitle=/usr/bin/python3 /opt/trypingme/main.py
+
+Key findings:
+
+Application: /opt/trypingme/main.py
+Interpreter: Python 3
+Process ID: 577
+Parent Process ID: 1
+Execution User: ubuntu
+
+This established a process relationship between the vulnerable Python application, the shell, and the injected command.
+
+Observed process chain:
+
+python3 (PID 577) → sh (PID 1018) → whoami (PID 1020)
+
+4. Identifying Additional Injected Commands
+
+I investigated additional processes associated with the Python application.
+
+Command used:
+
+ausearch -i --ppid 577 | grep 'proctitle'
+
+The results revealed multiple shell commands executed through the application:
+
+ping -c 2 hello
+ping -c 2 whoami
+ping -c 2 ;whoami
+ping -c 2 ;ls
+ping -c 2 ;pwd
+ping -c 2 ;cat /opt/trypingme/main.py
+
+A later entry also showed a Python command containing:
+
+python3 -c 'import socket,subprocess,os;...'
+
+This command contained components consistent with a Python reverse-shell payload.
+
+Analysis:
+
+The attacker progressed from testing the application's behavior to executing system commands and attempting to establish remote shell access.
+
+The audit logs confirmed shell process execution associated with the injected commands.
+
+However, the available evidence does not establish whether the reverse-shell connection was successfully established.
+
+5. Security Assessment
+
+By correlating Nginx access logs with Linux audit logs, I confirmed that the suspicious HTTP requests resulted in operating system command execution.
+
+The investigation established the following:
+
+The attacker submitted crafted HTTP requests targeting the /ping endpoint.
+The vulnerable Python application passed user-controlled input to a shell.
+The shell executed injected operating system commands.
+The attacker attempted to enumerate the system and read application source code.
+A subsequent payload attempted to establish a Python reverse shell.
+
+These findings confirm successful command injection and demonstrate how a vulnerable web application can provide an attacker with unauthorized command execution capabilities.
+
+6. MITRE ATT&CK Mapping
+T1190: Exploit Public-Facing Application: Exploitation of the vulnerable /ping endpoint.
+T1059.004: Unix Shell: Execution of commands through /bin/sh.
+T1059.006: Python: Attempted execution of Python code associated with a reverse shell.
+7. Conclusion
+
+This investigation demonstrated my ability to correlate web server access logs with Linux audit logs to confirm malicious command execution.
+
+By tracing process IDs and parent-child relationships, I identified the vulnerable Python application responsible for launching shell processes and confirmed that attacker-controlled commands executed successfully.
+
+The investigation also revealed an attempted Python reverse shell, highlighting the potential impact of command injection vulnerabilities.
+
+Evidence Screenshots
+
+Screenshot 1: Linux Audit Logs Confirming Command Execution
+
+<img width="1917" height="810" alt="Screenshot 2026-12-30 160157" src="https://github.com/user-attachments/assets/a4aa4f3d-c47c-4969-a279-deec93d837be" />
+
+
+Screenshot 2: Linux Audit Logs Showing Multiple Injected Commands
+
+<img width="1917" height="321" alt="Screenshot 2026-12-30 160824" src="https://github.com/user-attachments/assets/c446e756-05a5-4271-8b82-d44943b88e3d" />
+
