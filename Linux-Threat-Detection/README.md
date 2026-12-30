@@ -377,3 +377,118 @@ Screenshot 2: Linux Audit Logs Showing Multiple Injected Commands
 
 <img width="1917" height="321" alt="Screenshot 2026-12-30 160824" src="https://github.com/user-attachments/assets/c446e756-05a5-4271-8b82-d44943b88e3d" />
 
+
+
+
+
+
+
+# Investigation02 
+
+Investigation Overview
+During a SOC investigation, I received a simulated SIEM alert indicating a spike in system discovery commands on a Linux endpoint.
+
+I investigated the activity using Linux audit logs and the ausearch utility to identify the processes responsible for executing the commands.
+
+The initial investigation revealed that the itsupport user executed the hostname command.
+
+1. Initial Discovery Command
+I searched the Linux audit logs using:
+
+
+
+sudo ausearch -i -x hostname
+The results revealed the following information:
+
+User: itsupport
+Executed Command: hostname
+Process ID: 3772
+Parent Process ID: 3771
+Working Directory: /home/itsupport
+Timestamp: 11 September 2025, 18:29:48 UTC
+Execution Status: Successful
+The hostname command is commonly used to identify the name of a Linux system.
+
+Although this command is legitimate, its execution alongside multiple other discovery commands may indicate suspicious reconnaissance activity.
+
+2. Investigating the Parent Process
+To determine what launched the hostname command, I investigated its parent process.
+
+Command used:
+
+
+
+sudo ausearch -i --pid 3771
+The results revealed:
+
+
+
+proctitle=bash debug.sh
+This indicated that the hostname command was launched by a Bash script named debug.sh.
+
+Key findings:
+
+Parent Process: bash
+Script: debug.sh
+Process ID: 3771
+Parent Process ID: 3759
+Execution User: itsupport
+This finding suggested that the discovery activity was being performed through a script rather than individual manually entered commands.
+
+3. Identifying Additional Discovery Commands
+I continued investigating processes launched by the Bash script.
+
+Command used:
+
+
+
+sudo ausearch -i --ppid 3771 | grep 'proctitle'
+The results revealed several system discovery commands:
+
+Command	Purpose
+hostname	Identifies the system hostname.
+uname -a	Retrieves operating system and kernel information.
+lscpu	Displays CPU architecture and hardware information.
+uptime	Shows system uptime and load averages.
+free -h	Displays available and used memory.
+df -hT	Displays disk usage and filesystem types.
+ps -eo ...	Lists running processes and resource usage.
+The commands were executed within a short period, indicating automated system information gathering.
+
+4. Process Tree Analysis
+By correlating process IDs and parent process IDs, I identified the following execution chain:
+
+bash debug.sh (PID 3771) → hostname (PID 3772)
+
+Additional discovery commands, including uname, lscpu, free, df, and ps, were also launched by the same parent process.
+
+This confirmed that the discovery activity originated from the Bash script.
+
+5. Security Assessment
+The investigation revealed that the itsupport account executed a Bash script responsible for gathering system information.
+
+The rapid execution of multiple discovery commands is consistent with automated reconnaissance activity.
+
+However, these commands can also be used legitimately by system administrators for troubleshooting and diagnostics.
+
+Further investigation would be required to determine whether debug.sh was an authorized administrative script or part of malicious activity.
+
+6. MITRE ATT&CK Mapping
+The observed activity aligns with several MITRE ATT&CK Discovery techniques:
+
+T1082: System Information Discovery: Commands such as hostname, uname -a, lscpu, and uptime.
+T1057: Process Discovery: The ps command was used to enumerate running processes.
+T1083: File and Directory Discovery: Potentially relevant to filesystem inspection, although df primarily reports filesystem capacity rather than enumerating files.
+7. Conclusion
+This investigation demonstrated my ability to investigate SIEM alerts by correlating Linux audit logs and tracing parent-child process relationships.
+
+By identifying the debug.sh script and examining its child processes, I established the source of multiple system discovery commands.
+
+The findings highlight the importance of investigating command execution patterns rather than treating individual commands as malicious without additional context.
+
+Evidence
+Screenshot 1: Linux Audit Logs Showing System Discovery Commands
+
+<img width="1917" height="831" alt="Screenshot 2026-12-30 173009" src="https://github.com/user-attachments/assets/793ace1b-f3ab-42e5-8f70-e2bd0bd144d6" />
+
+
