@@ -151,12 +151,207 @@ Screenshot 4: Properties of the suspicious "Official Website" shortcut showing a
 
 # Investigation03: Initial access via Phishing:
 
-User downloads malicious zip file via the browser, the user then unzips the file to the pictures folder, sysmon ID 11.
-<img width="1917" height="827" alt="Task5_UserDoawnloadsMalicousPhishingZipFile" src="https://github.com/user-attachments/assets/a9a12ad7-2db5-4ce1-a7ed-e7b3656e7878" />
+During my investigation of Windows Sysmon logs using Event Viewer, I identified suspicious activity involving a ZIP file downloaded through Microsoft Edge, followed by the creation of an executable file and suspicious DNS activity.
+
+I correlated Sysmon Event IDs 11 and 22 to trace the sequence of events and identify potential indicators of malware execution.
+
+1. Suspicious ZIP File Download (Sysmon Event ID 11)
+I identified a file creation event associated with Microsoft Edge (msedge.exe), indicating that a ZIP archive named top-cats.zip had been downloaded.
+
+Key findings:
+
+Event ID: 11 (File Creation)
+Process: msedge.exe
+File: top-cats.zip
+Location: C:\Users\Administrator\Downloads\
+Timestamp: 20 May 2025, 18:58:28 UTC
+The event showed the creation of a Zone.Identifier alternate data stream associated with the ZIP file, consistent with a file downloaded from an external source.
+
+Evidence: Screenshot 1 showing Sysmon Event ID 11 and the downloaded ZIP archive.
+
+2. Suspicious Executable Created in Pictures Directory
+Further analysis of Sysmon Event ID 11 revealed that Windows Explorer (explorer.exe) created an executable file in the Pictures directory.
+
+Key findings:
+
+Event ID: 11 (File Creation)
+Process: explorer.exe
+File: best-cat.jpg.exe
+Location: C:\Users\Administrator\Pictures\
+Timestamp: 20 May 2025, 18:58:43 UTC
+The filename used a suspicious double extension (.jpg.exe), potentially disguising an executable as an image file.
+
+This behavior was consistent with a possible attempt to deceive the user into executing a malicious file.
+
+Evidence: Screenshot 2 showing the creation of best-cat.jpg.exe.
+
+3. Suspicious DNS Query (Sysmon Event ID 22)
+I continued investigating Sysmon logs and identified DNS activity originating from the suspicious executable.
+
+Key findings:
+
+Event ID: 22 (DNS Query)
+Process: best-cat.jpg.exe
+Process ID: 5484
+Queried Domain: rjj.store
+Query Status: 9003 (NXDOMAIN)
+Timestamp: 20 May 2025, 18:59:15 UTC
+The DNS event confirmed that the executable attempted to resolve the domain rjj.store.
+
+However, the query returned NXDOMAIN, indicating that the domain could not be resolved. Therefore, successful communication with the domain was not established.
+
+Evidence: Screenshot 3 showing Sysmon Event ID 22 and the suspicious DNS query.
+
+4. Analysis and Assessment
+The investigation revealed a suspicious sequence of events involving:
+
+A ZIP archive downloaded through Microsoft Edge.
+An executable with a misleading .jpg.exe extension created in the Pictures directory.
+A subsequent DNS query initiated by the executable.
+The combination of these activities suggests a possible phishing-related malware infection involving file masquerading and attempted external communication.
+
+Although the executable generated a DNS query, further investigation would be required to confirm successful command-and-control communication or determine the malware's capabilities.
+
+5. MITRE ATT&CK Mapping
+T1036.007: Masquerading, Double File Extension: The executable used a .jpg.exe extension to resemble an image.
+T1204.002: User Execution, Malicious File: Potential user interaction with the suspicious executable.
+6. Conclusion
+This investigation demonstrated my ability to analyze and correlate Windows Sysmon events to identify suspicious file activity and potential malware behavior.
+
+By examining file creation and DNS query logs, I identified a disguised executable and traced its attempt to communicate with an external domain.
+
+The findings highlight the importance of correlating multiple event types when investigating potential phishing and malware incidents.
+
+Screenshots
+Screenshot 1: ZIP File Download
+
+<img width="1917" height="827" alt="Task5_UserDoawnloadsMalicousPhishingZipFile" src="https://github.com/user-attachments/assets/35be954c-17e8-4ccb-bf01-fb6d49a3cfaa" />
+
+
+Screenshot 2: Suspicious Executable Creation
+
 <img width="1916" height="822" alt="Task5_UnzipedFile_PicturesFolder" src="https://github.com/user-attachments/assets/115ffdd7-5213-4689-90aa-1fc74fda9be1" />
 
-Malicious file the malware tried to connect to, sysmon ID 22:
+Screenshot 3: Suspicious DNS Activity
+
 <img width="1907" height="827" alt="Tak5_DNS " src="https://github.com/user-attachments/assets/29600554-28e7-4a28-bf44-1218df438f60" />
+
+
+
+
+
+
+
+
+# Initial Access Via USB
+
+During my investigation of Windows Sysmon logs, I identified suspicious activity involving an executable launched from a USB drive.
+
+By correlating Sysmon Event ID 1 (Process Creation) and Event ID 11 (File Creation), I traced the execution of a suspicious file, the creation of another executable on the local system, and the propagation of a suspicious executable to a second USB drive.
+
+1. Suspicious Executable Launched from USB Drive
+
+Sysmon Event ID: 1 (Process Creation)
+
+The investigation revealed that an executable was launched from the E: drive.
+
+Key findings:
+
+Event ID: 1 (Process Creation)
+Executable: Open Sandisk 4GB USB.exe
+File Path: E:\Open Sandisk 4GB USB.exe
+Process ID: 1108
+Timestamp: 20 May 2025, 19:34:06 UTC
+
+The executable's name appeared to imitate a legitimate USB device, potentially misleading the user into believing it was required to access the drive.
+
+This behavior is consistent with a possible social engineering technique used to encourage execution of malicious files.
+
+Evidence: Screenshot 1 showing Sysmon Event ID 1 and the executable launched from the USB drive.
+
+2. Suspicious Executable Dropped on the Local System
+
+Sysmon Event ID: 11 (File Creation)
+
+Further analysis revealed that the same process created an executable file in the Windows Public Documents directory.
+
+Key findings:
+
+Event ID: 11 (File Creation)
+Source Process: E:\Open Sandisk 4GB USB.exe
+Created File: winupdate.exe
+File Path: C:\Users\Public\Documents\winupdate.exe
+Timestamp: 20 May 2025, 19:34:06 UTC
+
+The filename winupdate.exe resembles a legitimate Windows update-related executable, potentially indicating an attempt to disguise malicious activity.
+
+The creation of this file suggests that the USB-launched executable was responsible for dropping an additional executable onto the system.
+
+Evidence: Screenshot 2 showing Sysmon Event ID 11 and the creation of winupdate.exe.
+
+3. Suspicious File Propagation to Another USB Drive
+
+Sysmon Event ID: 11 (File Creation)
+
+I also identified another file creation event involving the same source process, this time targeting the F: drive.
+
+Key findings:
+
+Event ID: 11 (File Creation)
+Source Process: E:\Open Sandisk 4GB USB.exe
+Created File: Open Data Traveler 32 GB USB.exe
+Destination: F:\Open Data Traveler 32 GB USB.exe
+Timestamp: 20 May 2025, 19:34:06 UTC
+
+The creation of an executable on a second USB drive suggests that the suspicious program may have attempted to spread through removable storage devices.
+
+The filename again imitates a USB device, potentially encouraging another user to execute the file.
+
+Evidence: Screenshot 3 showing Sysmon Event ID 11 and the executable created on the F: drive.
+
+4. Analysis and Assessment
+
+The investigation revealed a suspicious sequence of activity:
+
+An executable was launched from the E: USB drive.
+The executable created winupdate.exe in the Public Documents directory.
+The same process created another executable on the F: USB drive.
+
+These findings are consistent with USB-based malware propagation, where malicious executables are copied between removable storage devices.
+
+The use of device-related filenames and a Windows update-like filename suggests possible masquerading techniques intended to deceive users.
+
+Although the logs confirm file creation on the second drive, additional investigation would be required to determine whether the newly created executable was subsequently executed.
+
+5. MITRE ATT&CK Mapping
+T1091: Replication Through Removable Media: The suspicious executable created another executable on a separate USB drive.
+T1036: Masquerading: The executable filenames appeared to imitate legitimate USB devices and Windows update software.
+T1204.002: User Execution, Malicious File: Potential user interaction with the suspicious executable.
+6. Conclusion
+
+This investigation demonstrated my ability to correlate Sysmon process creation and file creation events to identify suspicious activity involving removable storage devices.
+
+By tracing the execution of a suspicious executable from one USB drive, I identified additional files created on the local system and a second USB drive.
+
+The findings strongly suggest a possible USB-based malware propagation technique, highlighting the risks associated with executing untrusted files from removable media.
+
+Evidence Screenshots
+
+Screenshot 1: Suspicious USB Executable
+
+<img width="1282" height="632" alt="Task6_MaliciousUSBFile" src="https://github.com/user-attachments/assets/a0284e35-3908-493f-8df2-ef81321f6104" />
+
+
+Screenshot 2: Suspicious File Dropped on Disk
+
+<img width="1562" height="772" alt="Task6_SuspiciousFileDrop" src="https://github.com/user-attachments/assets/ec31567d-dd54-400b-a36b-7899daedafac" />
+
+
+Screenshot 3: Potential Malware Propagation
+
+<img width="1562" height="766" alt="Task6_MalwarePropagateToFdrive" src="https://github.com/user-attachments/assets/3f9cac3c-a843-4e0a-ad89-a3f9a04aedd3" />
+
+
 
 
 
